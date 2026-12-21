@@ -1,11 +1,11 @@
 {
-    "name": "withdraw_frontend",
-    "short_name": "withdraw_frontend",
+    "name": "DeptClaim - ระบบเบิกจ่ายค่าวัสดุแผนก KPT IT",
+    "short_name": "DeptClaim",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "background_color": "#071F49",
+    "theme_color": "#071F49",
+    "description": "ระบบเบิกจ่ายค่าวัสดุแผนก KPT IT",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [
