@@ -1,0 +1,141 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  staff
+  approver
+  finance
+  admin
+}
+
+enum RequestStatus {
+  pending
+  approved
+  rejected
+  paid
+}
+
+model Department {
+  id          Int      @id @default(autoincrement())
+  code        String   @unique @db.VarChar(20)
+  name        String   @unique @db.VarChar(150)
+  budgetLimit Decimal  @default(0.00) @map("budget_limit") @db.Decimal(14, 2)
+  active      Boolean  @default(true)
+  createdAt   DateTime @default(now()) @map("created_at") @db.DateTime(0)
+
+  @@map("departments")
+}
+
+model Material {
+  id        Int      @id @default(autoincrement())
+  sku       String?  @unique @db.VarChar(50)
+  name      String   @db.VarChar(255)
+  category  String   @default("วัสดุสำนักงาน") @db.VarChar(100)
+  unit      String   @default("ชิ้น") @db.VarChar(50)
+  stdPrice  Decimal  @default(0.00) @map("std_price") @db.Decimal(12, 2)
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now()) @map("created_at") @db.DateTime(0)
+
+  @@index([category, active], map: "materials_category_idx")
+  @@map("materials")
+}
+
+model User {
+  id            Int          @id @default(autoincrement())
+  username      String       @unique(map: "users_username_uq") @db.VarChar(50)
+  email         String       @unique @db.VarChar(190)
+  passwordHash  String       @map("password_hash") @db.VarChar(100)
+  name          String       @db.VarChar(150)
+  dept          String       @db.VarChar(150)
+  avatarUrl     String?      @map("avatar_url") @db.VarChar(500)
+  role          UserRole
+  active        Boolean      @default(true)
+  createdAt     DateTime     @default(now()) @map("created_at") @db.DateTime(0)
+
+  requests      Request[]    @relation("Requester")
+  actedRequests Request[]    @relation("ActionBy")
+  logs          RequestLog[]
+  notifications Notification[]
+
+  @@map("users")
+}
+
+model Request {
+  id          Int           @id @default(autoincrement())
+  title       String        @db.VarChar(255)
+  dept        String        @db.VarChar(150)
+  budget      String?       @db.VarChar(150)
+  requesterId Int           @map("requester_id")
+  total       Decimal       @db.Decimal(12, 2)
+  status      RequestStatus @default(pending)
+  actionBy    Int?          @map("action_by")
+  createdAt   DateTime      @default(now()) @map("created_at") @db.DateTime(0)
+  updatedAt   DateTime      @default(now()) @updatedAt @map("updated_at") @db.DateTime(0)
+
+  requester   User          @relation("Requester", fields: [requesterId], references: [id], map: "fk_req_user")
+  actor       User?         @relation("ActionBy", fields: [actionBy], references: [id], map: "fk_req_action")
+  items       RequestItem[]
+  logs        RequestLog[]
+  notifications Notification[]
+
+  @@index([dept], map: "requests_dept_idx")
+  @@index([status], map: "requests_status_idx")
+  @@index([requesterId], map: "fk_req_user")
+  @@index([actionBy], map: "fk_req_action")
+  @@map("requests")
+}
+
+model RequestItem {
+  id        Int     @id @default(autoincrement())
+  requestId Int     @map("request_id")
+  name      String  @db.VarChar(255)
+  category  String  @default("อื่นๆ") @db.VarChar(100)
+  qty       Decimal @db.Decimal(12, 2)
+  unit      String  @default("ชิ้น") @db.VarChar(50)
+  price     Decimal @db.Decimal(12, 2)
+
+  request   Request @relation(fields: [requestId], references: [id], onDelete: Cascade, map: "fk_item_req")
+
+  @@index([requestId], map: "fk_item_req")
+  @@map("request_items")
+}
+
+model Notification {
+  id          Int       @id @default(autoincrement())
+  recipientId Int       @map("recipient_id")
+  requestId   Int?      @map("request_id")
+  eventType   String    @map("event_type") @db.VarChar(50)
+  title       String    @db.VarChar(150)
+  body        String    @db.VarChar(500)
+  readAt      DateTime? @map("read_at") @db.DateTime(0)
+  createdAt   DateTime  @default(now()) @map("created_at") @db.DateTime(0)
+
+  recipient User     @relation(fields: [recipientId], references: [id], onDelete: Cascade, map: "fk_notification_user")
+  request   Request? @relation(fields: [requestId], references: [id], onDelete: SetNull, map: "fk_notification_request")
+
+  @@index([recipientId, createdAt], map: "notifications_recipient_created_idx")
+  @@map("notifications")
+}
+
+model RequestLog {
+  id         Int      @id @default(autoincrement())
+  requestId  Int      @map("request_id")
+  userId     Int      @map("user_id")
+  fromStatus String?  @map("from_status") @db.VarChar(20)
+  toStatus   String   @map("to_status") @db.VarChar(20)
+  note       String?  @db.VarChar(500)
+  createdAt  DateTime @default(now()) @map("created_at") @db.DateTime(0)
+
+  request    Request  @relation(fields: [requestId], references: [id], onDelete: Cascade, map: "fk_log_req")
+  user       User     @relation(fields: [userId], references: [id], map: "fk_log_user")
+
+  @@index([requestId], map: "fk_log_req")
+  @@index([userId], map: "fk_log_user")
+  @@map("request_logs")
+}
