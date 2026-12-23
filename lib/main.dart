@@ -18,7 +18,6 @@ import 'workflow_service.dart';
 const _apiBaseUrl = String.fromEnvironment(
   'DEPTCLAIM_API_URL',
   defaultValue: 'http://DESKTOP-Q4JAJ8B:3000/api',
-  
 );
 const _supabaseUrl = String.fromEnvironment('SUPABASE_URL');
 const _supabasePublishableKey = String.fromEnvironment(
@@ -2212,25 +2211,119 @@ class _NewRequestDialogState extends State<NewRequestDialog> {
 
   @override
   Widget build(BuildContext context) {
-    return AlertDialog(
-      titlePadding: const EdgeInsets.fromLTRB(22, 21, 22, 6),
-      contentPadding: const EdgeInsets.fromLTRB(22, 12, 22, 4),
-      actionsPadding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
-      title: Text(
-        appText(context, 'สร้างรายการเบิก', 'New request'),
-        style: TextStyle(
-          color: _ink,
-          fontSize: 18,
-          fontWeight: FontWeight.w700,
+    final compactLayout = MediaQuery.sizeOf(context).width < 520;
+
+    Widget unitField() {
+      return TextFormField(
+        key: const ValueKey('other-item-unit'),
+        controller: _unitController,
+        decoration: InputDecoration(
+          labelText: appText(context, 'หน่วย', 'Unit'),
+          prefixIcon: const Icon(Icons.straighten_rounded, size: 20),
+          border: const OutlineInputBorder(),
         ),
+        validator: (value) => (value ?? '').trim().isEmpty
+            ? appText(context, 'กรุณาระบุหน่วย', 'Enter a unit.')
+            : null,
+      );
+    }
+
+    Widget priceField() {
+      return TextFormField(
+        key: const ValueKey('other-item-price'),
+        controller: _priceController,
+        keyboardType: const TextInputType.numberWithOptions(decimal: true),
+        decoration: InputDecoration(
+          labelText: appText(context, 'ราคาต่อหน่วย', 'Unit price'),
+          prefixIcon: const Icon(Icons.payments_outlined, size: 20),
+          border: const OutlineInputBorder(),
+        ),
+        validator: (value) {
+          final price = double.tryParse(value ?? '');
+          return price == null || price < 0
+              ? appText(context, 'ระบุราคาที่ถูกต้อง', 'Enter a valid price.')
+              : null;
+        },
+      );
+    }
+
+    return AlertDialog(
+      scrollable: true,
+      backgroundColor: _surface,
+      surfaceTintColor: Colors.transparent,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+      titlePadding: const EdgeInsets.fromLTRB(24, 22, 24, 10),
+      contentPadding: const EdgeInsets.fromLTRB(24, 12, 24, 10),
+      actionsPadding: const EdgeInsets.fromLTRB(20, 2, 20, 18),
+      title: Row(
+        children: [
+          Container(
+            width: 48,
+            height: 48,
+            decoration: BoxDecoration(
+              color: _darkMode
+                  ? const Color(0xFF1D4038)
+                  : const Color(0xFFEAF5F0),
+              borderRadius: BorderRadius.circular(16),
+            ),
+            child: const Icon(Icons.post_add_rounded, color: _green, size: 25),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  appText(context, 'สร้างรายการเบิก', 'New request'),
+                  style: TextStyle(
+                    color: _ink,
+                    fontSize: 18,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  appText(
+                    context,
+                    'กรอกรายละเอียดวัสดุที่ต้องการเบิก',
+                    'Enter the item details for your request',
+                  ),
+                  style: TextStyle(
+                    color: _muted,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w400,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
       ),
       content: SizedBox(
-        width: 380,
+        width: 440,
         child: Form(
           key: _formKey,
           child: Column(
             mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              Row(
+                children: [
+                  Icon(Icons.inventory_2_outlined, size: 17, color: _green),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      appText(context, 'รายการวัสดุ', 'Item details'),
+                      style: TextStyle(
+                        color: _ink,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
               if (_loadError != null)
                 Text(
                   _loadError!,
@@ -2239,7 +2332,7 @@ class _NewRequestDialogState extends State<NewRequestDialog> {
               else if (_isLoading)
                 const Padding(
                   padding: EdgeInsets.all(18),
-                  child: CircularProgressIndicator(),
+                  child: Center(child: CircularProgressIndicator()),
                 )
               else
                 DropdownButtonFormField<String>(
@@ -2247,6 +2340,7 @@ class _NewRequestDialogState extends State<NewRequestDialog> {
                   isExpanded: true,
                   decoration: InputDecoration(
                     labelText: appText(context, 'เลือกวัสดุ', 'Select item'),
+                    prefixIcon: const Icon(Icons.category_outlined, size: 20),
                     border: const OutlineInputBorder(),
                   ),
                   items: [
@@ -2283,6 +2377,7 @@ class _NewRequestDialogState extends State<NewRequestDialog> {
                   controller: _nameController,
                   decoration: InputDecoration(
                     labelText: appText(context, 'ชื่อวัสดุอื่นๆ', 'Item name'),
+                    prefixIcon: const Icon(Icons.edit_outlined, size: 20),
                     border: const OutlineInputBorder(),
                   ),
                   validator: (value) => (value ?? '').trim().isEmpty
@@ -2294,62 +2389,51 @@ class _NewRequestDialogState extends State<NewRequestDialog> {
                       : null,
                 ),
                 const SizedBox(height: 12),
-                Row(
-                  children: [
-                    Expanded(
-                      child: TextFormField(
-                        key: const ValueKey('other-item-unit'),
-                        controller: _unitController,
-                        decoration: InputDecoration(
-                          labelText: appText(context, 'หน่วย', 'Unit'),
-                          border: const OutlineInputBorder(),
-                        ),
-                        validator: (value) => (value ?? '').trim().isEmpty
-                            ? appText(
-                                context,
-                                'กรุณาระบุหน่วย',
-                                'Enter a unit.',
-                              )
-                            : null,
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: TextFormField(
-                        key: const ValueKey('other-item-price'),
-                        controller: _priceController,
-                        keyboardType: const TextInputType.numberWithOptions(
-                          decimal: true,
-                        ),
-                        decoration: InputDecoration(
-                          labelText: appText(
-                            context,
-                            'ราคาต่อหน่วย',
-                            'Unit price',
-                          ),
-                          border: const OutlineInputBorder(),
-                        ),
-                        validator: (value) {
-                          final price = double.tryParse(value ?? '');
-                          return price == null || price < 0
-                              ? appText(
-                                  context,
-                                  'ระบุราคาที่ถูกต้อง',
-                                  'Enter a valid price.',
-                                )
-                              : null;
-                        },
-                      ),
-                    ),
-                  ],
-                ),
+                if (compactLayout)
+                  Column(
+                    children: [
+                      unitField(),
+                      const SizedBox(height: 12),
+                      priceField(),
+                    ],
+                  )
+                else
+                  Row(
+                    children: [
+                      Expanded(child: unitField()),
+                      const SizedBox(width: 12),
+                      Expanded(child: priceField()),
+                    ],
+                  ),
               ],
-              const SizedBox(height: 15),
+              const SizedBox(height: 20),
+              Row(
+                children: [
+                  Icon(Icons.tune_rounded, size: 17, color: _green),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      appText(
+                        context,
+                        'จำนวนและรายละเอียด',
+                        'Quantity & notes',
+                      ),
+                      style: TextStyle(
+                        color: _ink,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
               TextFormField(
                 controller: _quantityController,
                 keyboardType: TextInputType.number,
                 decoration: InputDecoration(
                   labelText: appText(context, 'จำนวนที่ต้องการ', 'Quantity'),
+                  prefixIcon: const Icon(Icons.numbers_rounded, size: 20),
                   border: const OutlineInputBorder(),
                   suffixText: _isCustomOther
                       ? _unitController.text
@@ -2368,10 +2452,10 @@ class _NewRequestDialogState extends State<NewRequestDialog> {
                   return null;
                 },
               ),
-              const SizedBox(height: 15),
+              const SizedBox(height: 12),
               TextFormField(
                 controller: _noteController,
-                maxLines: 2,
+                maxLines: 3,
                 decoration: InputDecoration(
                   labelText: appText(
                     context,
@@ -2382,6 +2466,10 @@ class _NewRequestDialogState extends State<NewRequestDialog> {
                     context,
                     'ระบุวัตถุประสงค์การใช้งาน',
                     'Describe the purpose of this request.',
+                  ),
+                  prefixIcon: const Padding(
+                    padding: EdgeInsets.only(bottom: 42),
+                    child: Icon(Icons.notes_rounded, size: 20),
                   ),
                   border: const OutlineInputBorder(),
                   alignLabelWithHint: true,
@@ -2397,16 +2485,27 @@ class _NewRequestDialogState extends State<NewRequestDialog> {
             Expanded(
               child: TextButton(
                 onPressed: () => Navigator.pop(context),
+                style: TextButton.styleFrom(
+                  foregroundColor: _muted,
+                  minimumSize: const Size.fromHeight(48),
+                ),
                 child: Text(appText(context, 'ยกเลิก', 'Cancel')),
               ),
             ),
-            const SizedBox(width: 8),
+            const SizedBox(width: 10),
             Expanded(
               child: FilledButton.icon(
                 onPressed: _isLoading || _loadError != null ? null : _submit,
-                icon: const Icon(Icons.send_rounded, size: 16),
+                icon: const Icon(Icons.send_rounded, size: 17),
                 label: Text(appText(context, 'ส่งคำขอ', 'Submit request')),
-                style: FilledButton.styleFrom(backgroundColor: _green),
+                style: FilledButton.styleFrom(
+                  backgroundColor: _green,
+                  foregroundColor: Colors.white,
+                  minimumSize: const Size.fromHeight(48),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                ),
               ),
             ),
           ],
