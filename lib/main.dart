@@ -17,11 +17,8 @@ import 'workflow_service.dart';
 
 const _apiBaseUrl = String.fromEnvironment(
   'DEPTCLAIM_API_URL',
-<<<<<<< HEAD
-  defaultValue: 'http://192.168.121.95:3000/api',
-=======
   defaultValue: 'http://DESKTOP-Q4JAJ8B:3000/api',
->>>>>>> 084077a (Update default API URL to hostname DESKTOP-Q4JAJ8B)
+  
 );
 const _supabaseUrl = String.fromEnvironment('SUPABASE_URL');
 const _supabasePublishableKey = String.fromEnvironment(
