@@ -201,6 +201,21 @@ void main() {
     SharedPreferences.setMockInitialValues({});
   });
 
+  testWidgets('login screen shows the DeptClaim brand and logo', (
+    tester,
+  ) async {
+    final auth = _FakeAuthService();
+    addTearDown(auth.dispose);
+    await tester.pumpWidget(
+      DeptClaimApp(auth: auth, workflow: _FakeWorkflowService()),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('DeptClaim'), findsOneWidget);
+    expect(find.byKey(const ValueKey('auth-brand-logo')), findsOneWidget);
+    expect(find.text('ยินดีต้อนรับกลับ'), findsOneWidget);
+  });
+
   testWidgets('shows DeptClaim dashboard and recent material requests', (
     tester,
   ) async {
