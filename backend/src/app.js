@@ -1,7 +1,7 @@
-require('dotenv').config();
+const path = require('path');
+require('dotenv').config({ path: path.resolve(__dirname, '../.env') });
 const express = require('express');
 const cors = require('cors');
-const path = require('path');
 
 const authRoutes = require('./routes/authRoutes');
 const departmentRoutes = require('./routes/departmentRoutes');
@@ -31,5 +31,6 @@ app.get('/health', (req, res) => {
 
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, '0.0.0.0', () => {
+  console.log(`DATABASE_URL loaded: ${process.env.DATABASE_URL ? 'YES' : 'NO'}`);
   console.log(`DeptClaim Full-Stack running on http://0.0.0.0:${PORT} (local: http://localhost:${PORT})`);
 });
