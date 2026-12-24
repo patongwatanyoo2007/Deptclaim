@@ -181,27 +181,70 @@ class _AuthScreenState extends State<AuthScreen> {
       body: SafeArea(
         child: Stack(
           children: [
+            Positioned.fill(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: isDark
+                        ? const [Color(0xFF07172D), Color(0xFF102B4A)]
+                        : const [Color(0xFFEAF5FF), Color(0xFFF7FBFF)],
+                  ),
+                ),
+              ),
+            ),
+            Positioned(
+              top: -110,
+              right: -100,
+              child: Container(
+                width: 290,
+                height: 290,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: const Color(0xFF20B9EA).withValues(alpha: 0.12),
+                ),
+              ),
+            ),
+            Positioned(
+              bottom: -155,
+              left: -105,
+              child: Container(
+                width: 330,
+                height: 330,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: const Color(0xFF1469B8)
+                      .withValues(alpha: isDark ? 0.18 : 0.08),
+                ),
+              ),
+            ),
             Center(
               child: SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(20, 72, 20, 28),
+                padding: const EdgeInsets.fromLTRB(20, 76, 20, 32),
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: 460),
                   child: Card(
-                    elevation: 0,
+                    elevation: 18,
+                    shadowColor: const Color(0xFF071F49)
+                        .withValues(alpha: isDark ? 0.28 : 0.12),
                     color: Theme.of(context).colorScheme.surface,
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(22),
-                      side: BorderSide(color: Theme.of(context).dividerColor),
+                      borderRadius: BorderRadius.circular(28),
+                      side: BorderSide(
+                        color: Theme.of(context).colorScheme.onSurface
+                            .withValues(alpha: isDark ? 0.12 : 0.06),
+                      ),
                     ),
                     child: Padding(
-                      padding: const EdgeInsets.all(28),
+                      padding: const EdgeInsets.all(26),
                       child: Form(
                         key: _formKey,
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
                             _buildBrand(),
-                            const SizedBox(height: 27),
+                            const SizedBox(height: 30),
                             Text(
                               _isLogin
                                   ? _text('ยินดีต้อนรับกลับ', 'Welcome back')
@@ -209,7 +252,8 @@ class _AuthScreenState extends State<AuthScreen> {
                                       'สร้างบัญชี DeptClaim',
                                       'Create your DeptClaim account',
                                     ),
-                              style: Theme.of(context).textTheme.headlineSmall,
+                              style: Theme.of(context).textTheme.headlineSmall
+                                  ?.copyWith(fontWeight: FontWeight.w700),
                             ),
                             const SizedBox(height: 6),
                             Text(
@@ -483,7 +527,7 @@ class _AuthScreenState extends State<AuthScreen> {
                             FilledButton(
                               onPressed: _isSubmitting ? null : _submit,
                               style: FilledButton.styleFrom(
-                                backgroundColor: const Color(0xFF168A68),
+                                backgroundColor: const Color(0xFF1266B1),
                                 padding: const EdgeInsets.symmetric(
                                   vertical: 15,
                                 ),
@@ -548,28 +592,58 @@ class _AuthScreenState extends State<AuthScreen> {
   }
 
   Widget _buildBrand() {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Row(
       children: [
         Container(
-          width: 46,
-          height: 46,
+          padding: const EdgeInsets.all(2),
           decoration: BoxDecoration(
-            color: const Color(0xFF168A68),
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: BorderRadius.circular(19),
+            gradient: const LinearGradient(
+              colors: [Color(0xFF24C8F3), Color(0xFF1266B1)],
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+            ),
           ),
-          child: const Icon(
-            Icons.inventory_2_rounded,
-            color: Colors.white,
-            size: 23,
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(17),
+            child: Image.asset(
+              'assets/icon/Designer.png',
+              key: const ValueKey('auth-brand-logo'),
+              width: 62,
+              height: 62,
+              fit: BoxFit.cover,
+              semanticLabel: 'DeptClaim logo',
+            ),
           ),
         ),
-        const SizedBox(width: 12),
-        const Text(
-          'DeptClaim',
-          style: TextStyle(
-            fontSize: 20,
-            fontWeight: FontWeight.w800,
-            letterSpacing: -0.3,
+        const SizedBox(width: 15),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'DeptClaim',
+                style: TextStyle(
+                  color: isDark ? Colors.white : const Color(0xFF102B4A),
+                  fontSize: 23,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: -0.5,
+                ),
+              ),
+              const SizedBox(height: 3),
+              Text(
+                _text(
+                  'ระบบเบิกจ่ายวัสดุแผนก KPT IT',
+                  'KPT IT · Material Requests',
+                ),
+                style: TextStyle(
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  fontSize: 11,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+            ],
           ),
         ),
       ],
