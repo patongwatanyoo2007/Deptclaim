@@ -17,7 +17,7 @@ import 'workflow_service.dart';
 
 const _apiBaseUrl = String.fromEnvironment(
   'DEPTCLAIM_API_URL',
-  defaultValue: 'http://DESKTOP-Q4JAJ8B:3000/api',
+  defaultValue: 'https://deptclaim.onrender.com/api',
 );
 const _supabaseUrl = String.fromEnvironment('SUPABASE_URL');
 const _supabasePublishableKey = String.fromEnvironment(
