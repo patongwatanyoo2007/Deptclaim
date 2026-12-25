@@ -5,6 +5,7 @@ const router = express.Router();
 
 router.use(authenticate, authorizeRoles('admin'));
 router.get('/', controller.getAllUsers);
+router.post('/', controller.createUser);
 router.patch('/:id', controller.updateUser);
 
 module.exports = router;

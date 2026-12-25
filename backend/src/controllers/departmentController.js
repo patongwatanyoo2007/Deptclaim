@@ -1,9 +1,10 @@
 const prisma = require('../lib/prisma');
+const PRIMARY_DEPARTMENT = 'เทคโนโลยีสารสนเทศ';
 
 exports.getPublicDepartments = async (req, res) => {
   try {
     const departments = await prisma.department.findMany({
-      where: { active: true },
+      where: { active: true, name: PRIMARY_DEPARTMENT },
       select: { id: true, code: true, name: true },
       orderBy: { name: 'asc' },
     });
@@ -15,7 +16,10 @@ exports.getPublicDepartments = async (req, res) => {
 
 exports.getAllDepartments = async (req, res) => {
   try {
-    const departments = await prisma.department.findMany({ orderBy: { code: 'asc' } });
+    const departments = await prisma.department.findMany({
+      where: { name: PRIMARY_DEPARTMENT },
+      orderBy: { code: 'asc' },
+    });
     const usageStats = await prisma.request.groupBy({
       by: ['dept'],
       where: { status: { in: ['approved', 'paid'] } },
@@ -38,14 +42,19 @@ exports.getAllDepartments = async (req, res) => {
 exports.createDepartment = async (req, res) => {
   try {
     const { code, name, budgetLimit, active } = req.body;
-    if (!code || !name) return res.status(400).json({ message: 'กรุณาระบุรหัสแผนกและชื่อแผนก' });
+    if (typeof code !== 'string' || !code.trim() || typeof name !== 'string' || !name.trim()) {
+      return res.status(400).json({ message: 'กรุณาระบุรหัสแผนกและชื่อแผนก' });
+    }
+    if (name.trim() !== PRIMARY_DEPARTMENT || active === false) {
+      return res.status(400).json({ message: 'ระบบรองรับเฉพาะแผนกเทคโนโลยีสารสนเทศที่เปิดใช้งาน' });
+    }
 
     const department = await prisma.department.create({
       data: {
         code: code.trim().toUpperCase(),
         name: name.trim(),
         budgetLimit: Number(budgetLimit || 0),
-        active: active !== undefined ? Boolean(active) : true,
+        active: true,
       },
     });
     res.status(201).json({ message: 'เพิ่มแผนกสำเร็จ', data: department });
@@ -59,6 +68,13 @@ exports.updateDepartment = async (req, res) => {
   try {
     const { id } = req.params;
     const { code, name, budgetLimit, active } = req.body;
+    const department = await prisma.department.findUnique({ where: { id: Number(id) } });
+    if (!department || department.name !== PRIMARY_DEPARTMENT) {
+      return res.status(404).json({ message: 'ไม่พบแผนกเทคโนโลยีสารสนเทศ' });
+    }
+    if ((name !== undefined && (typeof name !== 'string' || name.trim() !== PRIMARY_DEPARTMENT)) || active === false) {
+      return res.status(400).json({ message: 'ระบบรองรับเฉพาะแผนกเทคโนโลยีสารสนเทศที่เปิดใช้งาน' });
+    }
     const updated = await prisma.department.update({
       where: { id: Number(id) },
       data: {
@@ -71,5 +87,24 @@ exports.updateDepartment = async (req, res) => {
     res.json({ message: 'อัปเดตข้อมูลแผนกสำเร็จ', data: updated });
   } catch (error) {
     res.status(400).json({ message: error.message });
+  }
+};
+
+exports.deleteDepartment = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const department = await prisma.department.findUnique({ where: { id: Number(id) } });
+    if (!department) return res.status(404).json({ message: 'ไม่พบแผนกนี้' });
+    if (department.name === PRIMARY_DEPARTMENT) {
+      return res.status(400).json({ message: 'ไม่สามารถลบแผนกเทคโนโลยีสารสนเทศซึ่งเป็นแผนกเดียวของระบบได้' });
+    }
+    await prisma.department.update({
+      where: { id: Number(id) },
+      data: { active: false },
+    });
+    res.json({ message: 'ลบแผนกเรียบร้อยแล้ว' });
+  } catch (error) {
+    if (error.code === 'P2025') return res.status(404).json({ message: 'ไม่พบแผนกนี้' });
+    res.status(500).json({ message: error.message });
   }
 };

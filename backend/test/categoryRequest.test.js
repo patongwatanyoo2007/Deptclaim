@@ -2,6 +2,7 @@ const assert = require('node:assert/strict');
 const test = require('node:test');
 
 const createdRequests = [];
+const deactivatedRecords = [];
 const prisma = {
   material: {
     findMany: async () => [{ category: 'วัสดุสำนักงาน' }],
@@ -13,9 +14,17 @@ const prisma = {
       stdPrice: 120,
       active: true,
     }),
+    update: async ({ where, data }) => {
+      deactivatedRecords.push({ type: 'material', id: where.id, ...data });
+      return {};
+    },
   },
   department: {
-    findUnique: async () => ({ budgetLimit: 0 }),
+    findUnique: async () => ({ name: 'เทคโนโลยีสารสนเทศ', budgetLimit: 0 }),
+    update: async ({ where, data }) => {
+      deactivatedRecords.push({ type: 'department', id: where.id, ...data });
+      return {};
+    },
   },
   request: {
     aggregate: async () => ({ _sum: { total: 0 } }),
@@ -50,6 +59,7 @@ require.cache[prismaPath] = {
 };
 
 const materialController = require('../src/controllers/materialController');
+const departmentController = require('../src/controllers/departmentController');
 const requestController = require('../src/controllers/requestController');
 
 function responseRecorder() {
@@ -138,4 +148,29 @@ test('catalog material requests use the backend standard price', async () => {
     unit: 'รีม',
     price: 120,
   });
+});
+
+test('the only supported department cannot be deleted', async () => {
+  const res = responseRecorder();
+  await departmentController.deleteDepartment({ params: { id: '12' } }, res);
+
+  assert.equal(res.statusCode, 400);
+  assert.equal(deactivatedRecords.some(record => record.type === 'department'), false);
+});
+
+test('other departments cannot be added', async () => {
+  const res = responseRecorder();
+  await departmentController.createDepartment({
+    body: { code: 'FIN', name: 'การเงินและบัญชี', budgetLimit: 10000 },
+  }, res);
+
+  assert.equal(res.statusCode, 400);
+});
+
+test('deleting a material deactivates it', async () => {
+  const res = responseRecorder();
+  await materialController.deleteMaterial({ params: { id: '34' } }, res);
+
+  assert.equal(res.statusCode, 200);
+  assert.deepEqual(deactivatedRecords.at(-1), { type: 'material', id: 34, active: false });
 });

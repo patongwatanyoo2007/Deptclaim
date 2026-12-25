@@ -76,3 +76,17 @@ exports.updateMaterial = async (req, res) => {
     res.status(400).json({ message: error.message });
   }
 };
+
+exports.deleteMaterial = async (req, res) => {
+  try {
+    const { id } = req.params;
+    await prisma.material.update({
+      where: { id: Number(id) },
+      data: { active: false },
+    });
+    res.json({ message: 'ลบรายการวัสดุเรียบร้อยแล้ว' });
+  } catch (error) {
+    if (error.code === 'P2025') return res.status(404).json({ message: 'ไม่พบรายการวัสดุนี้' });
+    res.status(500).json({ message: error.message });
+  }
+};

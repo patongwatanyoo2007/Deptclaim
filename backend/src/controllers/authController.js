@@ -30,8 +30,8 @@ exports.register = async (req, res) => {
       where: { id: Number(departmentId), active: true },
       select: { name: true },
     });
-    if (!department) {
-      return res.status(400).json({ message: 'ไม่พบแผนกที่เลือกหรือแผนกถูกปิดใช้งาน' });
+    if (!department || department.name !== 'เทคโนโลยีสารสนเทศ') {
+      return res.status(400).json({ message: 'เลือกได้เฉพาะแผนกเทคโนโลยีสารสนเทศที่เปิดใช้งาน' });
     }
 
     const passwordHash = await bcrypt.hash(password, 10);

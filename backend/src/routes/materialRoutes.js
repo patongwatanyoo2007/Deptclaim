@@ -7,5 +7,6 @@ router.get('/categories', authenticate, controller.getMaterialCategories);
 router.get('/', authenticate, controller.getAllMaterials);
 router.post('/', authenticate, authorizeRoles('admin'), controller.createMaterial);
 router.patch('/:id', authenticate, authorizeRoles('admin'), controller.updateMaterial);
+router.delete('/:id', authenticate, authorizeRoles('admin'), controller.deleteMaterial);
 
 module.exports = router;
