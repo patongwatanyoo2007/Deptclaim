@@ -199,7 +199,7 @@
   <div class="bg-white max-w-3xl w-full max-h-[90vh] flex flex-col shadow-2xl">
     <div class="p-5 border-b border-slate-200 flex justify-between items-center">
       <h3 class="text-lg font-semibold" style="color:var(--navy)">สร้างใบคำขอเบิกเงินค่าวัสดุ</h3>
-      <button onclick="closeCreateModal()" aria-label="ปิด" class="text-slate-400 hover:text-slate-700 text-2xl">×</button>
+      <button onclick="closeCreateModal()" aria-label="ปิด" class="text-slate-400 hover:text-slate-700 text-2xl">&times;</button>
     </div>
     <form id="createRequestForm" class="p-5 overflow-y-auto space-y-4 flex-1">
       <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
@@ -232,14 +232,14 @@
   <div class="bg-white max-w-2xl w-full max-h-[90vh] flex flex-col shadow-2xl">
     <div class="p-5 border-b border-slate-200 flex justify-between items-center">
       <h3 id="detailModalTitle" class="text-lg font-semibold" style="color:var(--navy)">รายละเอียดใบเบิก</h3>
-      <button onclick="closeDetailModal()" aria-label="ปิด" class="text-slate-400 hover:text-slate-700 text-2xl">×</button>
+      <button onclick="closeDetailModal()" aria-label="ปิด" class="text-slate-400 hover:text-slate-700 text-2xl">&times;</button>
     </div>
 
     <div id="createUserModal" class="modal hidden fixed inset-0 z-50 flex items-center justify-center p-4">
       <div class="bg-white max-w-lg w-full max-h-[90vh] flex flex-col shadow-2xl">
         <div class="p-5 border-b border-slate-200 flex justify-between items-center">
           <h3 class="text-lg font-semibold" style="color:var(--navy)">เพิ่มบัญชีผู้ใช้</h3>
-          <button onclick="closeCreateUserModal()" aria-label="ปิด" class="text-slate-400 hover:text-slate-700 text-2xl">×</button>
+          <button onclick="closeCreateUserModal()" aria-label="ปิด" class="text-slate-400 hover:text-slate-700 text-2xl">&times;</button>
         </div>
         <form id="createUserForm" class="p-5 overflow-y-auto space-y-3">
           <div id="createUserError" class="hidden p-3 rounded-md bg-red-50 border border-red-200 text-red-700 text-sm"></div>
@@ -277,7 +277,7 @@
       <div class="bg-white max-w-lg w-full max-h-[90vh] flex flex-col shadow-2xl">
         <div class="p-5 border-b border-slate-200 flex justify-between items-center">
           <h3 class="text-lg font-semibold" style="color:var(--navy)">แก้ไขวัสดุ</h3>
-          <button onclick="closeEditMaterialModal()" aria-label="ปิด" class="text-slate-400 hover:text-slate-700 text-2xl">×</button>
+          <button onclick="closeEditMaterialModal()" aria-label="ปิด" class="text-slate-400 hover:text-slate-700 text-2xl">&times;</button>
         </div>
         <form id="editMaterialForm" class="p-5 overflow-y-auto space-y-3">
           <div id="editMaterialError" class="hidden p-3 rounded-md bg-red-50 border border-red-200 text-red-700 text-sm"></div>
@@ -315,7 +315,7 @@ let usersList = [];
 let editingMaterialId = null;
 const $ = id => document.getElementById(id);
 // ป้องกันข้อความจากผู้ใช้ถูกตีความเป็น HTML (XSS)
-const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&','<':'<','>':'>','"':'"',"'":'''}[c]));
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
 const STATUS = {
   pending:  { label:'รออนุมัติ', card:'รออนุมัติ', color:'#d97706', badge:'bg-amber-50 text-amber-800 border-amber-200' },
@@ -493,8 +493,8 @@ async function loadRequests() {
     }
     if (r.status === 'approved' && (role === 'finance' || role === 'admin'))
       actions += ' ' + btn(`payReq(${r.id})`, 'ยืนยันจ่ายเงิน', 'bg-emerald-700 hover:bg-emerald-800 text-white');
-    if (role === 'admin' || (r.status === 'pending' && r.requesterId === currentUser.id))
-      actions += ' ' + btn(`deleteReq(${r.id})`, 'ลบ', 'border border-rose-200 text-rose-700 hover:bg-rose-50');
+    if (r.status === 'pending' && (r.requesterId === currentUser.id || role === 'admin'))
+      actions += ' ' + btn(`deleteReq(${r.id})`, 'ลบ', 'text-rose-600 hover:bg-rose-50');
     return `<tr class="hover:bg-slate-50">
       <td class="py-3.5 px-4 font-medium">#${r.id}</td>
       <td class="py-3.5 px-4"><div class="font-medium">${esc(r.title)}</div><div class="text-xs text-slate-400">${esc(r.budget || '-')} | ${r.items.length} รายการ</div></td>
@@ -596,7 +596,7 @@ function addItemRow() {
     <div class="col-span-4 sm:col-span-2"><input type="number" step="0.01" min="0.01" value="1" required oninput="calcCreateTotal()" aria-label="จำนวน" class="item-qty w-full px-2 py-1.5 text-xs text-right"></div>
     <div class="col-span-4 sm:col-span-2"><input type="text" value="ชิ้น" required aria-label="หน่วย" class="item-unit w-full px-2 py-1.5 text-xs text-center"></div>
     <div class="col-span-3 sm:col-span-2"><input type="number" step="0.01" min="0" value="0" required oninput="calcCreateTotal()" aria-label="ราคา/หน่วย" class="item-price w-full px-2 py-1.5 text-xs text-right"></div>
-    <div class="col-span-1 text-right"><button type="button" aria-label="ลบรายการ" onclick="this.closest('.item-row').remove(); calcCreateTotal();" class="text-rose-500 hover:text-rose-700 font-bold text-lg">×</button></div>`;
+    <div class="col-span-1 text-right"><button type="button" aria-label="ลบรายการ" onclick="this.closest('.item-row').remove(); calcCreateTotal();" class="text-rose-500 hover:text-rose-700 font-bold text-lg">&times;</button></div>`;
   $('itemRowsContainer').appendChild(row);
 }
 
