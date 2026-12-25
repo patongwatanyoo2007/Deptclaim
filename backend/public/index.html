@@ -318,8 +318,7 @@ let usersList = [];
 let editingMaterialId = null;
 const $ = id => document.getElementById(id);
 // ป้องกันข้อความจากผู้ใช้ถูกตีความเป็น HTML (XSS)
-const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&','<':'<','>':'>','"':'"',"'":'''}[c]));
-
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const STATUS = {
   pending:  { label:'รออนุมัติ', card:'รออนุมัติ', color:'#d97706', badge:'bg-amber-50 text-amber-800 border-amber-200' },
   approved: { label:'อนุมัติแล้ว', card:'อนุมัติแล้ว / รอโอน', color:'#173a66', badge:'bg-blue-50 text-blue-800 border-blue-200' },
