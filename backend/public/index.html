@@ -176,7 +176,7 @@
         <button id="btnAddMat" onclick="promptAddMaterial()" class="hidden px-3 py-1.5 rounded-md bg-blue-600 text-white text-xs hover:bg-blue-700">+ เพิ่มวัสดุมาตรฐาน</button>
       </div>
       <div class="overflow-x-auto"><table class="w-full text-sm text-left">
-        <thead><tr><th class="py-3 px-4">รหัส (SKU)</th><th class="py-3 px-4">ชื่อวัสดุ</th><th class="py-3 px-4">หมวดหมู่</th><th class="py-3 px-4">หน่วย</th><th class="py-3 px-4 text-right">ราคามาตรฐาน (บาท)</th><th class="py-3 px-4 text-right">จัดการ</th></tr></thead>
+        <thead><tr><th class="py-3 px-4">รหัส (SKU)</th><th class="py-3 px-4">ชื่อวัสดุ</th><th class="py-3 px-4">หมวดหมู่</th><th class="py-3 px-4">หน่วย</th><th class="py-3 px-4 text-right">ราคามาตรฐาน (บาท)</th><th class="py-3 px-4 text-center">สถานะ</th><th class="py-3 px-4 text-right">จัดการ</th></tr></thead>
         <tbody id="materialsTableBody" class="divide-y divide-slate-100"></tbody>
       </table></div>
     </div>
@@ -195,12 +195,12 @@
   <footer class="text-center text-xs text-slate-400 py-4 border-t border-slate-200">DeptClaim ระบบเบิกจ่ายเงินค่าวัสดุของแผนก</footer>
 </div>
 
-<!-- CREATE MODAL -->
+<!-- CREATE REQUEST MODAL -->
 <div id="createModal" class="modal hidden fixed inset-0 z-50 flex items-center justify-center p-4">
   <div class="bg-white max-w-3xl w-full max-h-[90vh] flex flex-col shadow-2xl">
     <div class="p-5 border-b border-slate-200 flex justify-between items-center">
       <h3 class="text-lg font-semibold" style="color:var(--navy)">สร้างใบคำขอเบิกเงินค่าวัสดุ</h3>
-      <button onclick="closeCreateModal()" aria-label="ปิด" class="text-slate-400 hover:text-slate-700 text-2xl">&times;</button>
+      <button onclick="closeCreateModal()" aria-label="ปิด" class="text-slate-400 hover:text-slate-700 text-2xl">×</button>
     </div>
     <form id="createRequestForm" class="p-5 overflow-y-auto space-y-4 flex-1">
       <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
@@ -233,47 +233,80 @@
   <div class="bg-white max-w-2xl w-full max-h-[90vh] flex flex-col shadow-2xl">
     <div class="p-5 border-b border-slate-200 flex justify-between items-center">
       <h3 id="detailModalTitle" class="text-lg font-semibold" style="color:var(--navy)">รายละเอียดใบเบิก</h3>
-      <button onclick="closeDetailModal()" aria-label="ปิด" class="text-slate-400 hover:text-slate-700 text-2xl">&times;</button>
-    </div>
-
-    <div id="createUserModal" class="modal hidden fixed inset-0 z-50 flex items-center justify-center p-4">
-      <div class="bg-white max-w-lg w-full max-h-[90vh] flex flex-col shadow-2xl">
-        <div class="p-5 border-b border-slate-200 flex justify-between items-center">
-          <h3 class="text-lg font-semibold" style="color:var(--navy)">เพิ่มบัญชีผู้ใช้</h3>
-          <button onclick="closeCreateUserModal()" aria-label="ปิด" class="text-slate-400 hover:text-slate-700 text-2xl">&times;</button>
-        </div>
-        <form id="createUserForm" class="p-5 overflow-y-auto space-y-3">
-          <div id="createUserError" class="hidden p-3 rounded-md bg-red-50 border border-red-200 text-red-700 text-sm"></div>
-          <label class="block text-sm font-medium">ชื่อ-นามสกุล
-            <input type="text" id="newUserName" required maxlength="150" class="field mt-1">
-          </label>
-          <label class="block text-sm font-medium">ชื่อผู้ใช้
-            <input type="text" id="newUsername" required minlength="3" maxlength="50" pattern="[a-zA-Z0-9._-]{3,50}" autocomplete="username" class="field mt-1">
-          </label>
-          <label class="block text-sm font-medium">อีเมล
-            <input type="email" id="newUserEmail" required maxlength="190" autocomplete="email" class="field mt-1">
-          </label>
-          <label class="block text-sm font-medium">แผนก
-            <select id="newUserDepartmentId" required class="field mt-1"></select>
-          </label>
-          <label class="block text-sm font-medium">ประเภทบัญชี
-            <select id="newUserRole" required class="field mt-1">
-              <option value="staff">พนักงาน</option>
-              <option value="finance">การเงิน</option>
-              <option value="admin">แอดมิน</option>
-            </select>
-          </label>
-          <label class="block text-sm font-medium">รหัสผ่าน (อย่างน้อย 8 ตัว)
-            <input type="password" id="newUserPassword" required minlength="8" autocomplete="new-password" class="field mt-1">
-          </label>
-          <div class="flex justify-end gap-2 pt-2">
-            <button type="button" onclick="closeCreateUserModal()" class="px-4 py-2 rounded-md border border-slate-300 text-sm hover:bg-slate-50">ยกเลิก</button>
-            <button type="submit" class="px-5 py-2 rounded-md bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium">สร้างบัญชี</button>
-          </div>
-        </form>
-      </div>
+      <button onclick="closeDetailModal()" aria-label="ปิด" class="text-slate-400 hover:text-slate-700 text-2xl">×</button>
     </div>
     <div id="detailModalBody" class="p-5 overflow-y-auto space-y-4 text-sm"></div>
+  </div>
+</div>
+
+<!-- CREATE USER MODAL -->
+<div id="createUserModal" class="modal hidden fixed inset-0 z-50 flex items-center justify-center p-4">
+  <div class="bg-white max-w-lg w-full max-h-[90vh] flex flex-col shadow-2xl">
+    <div class="p-5 border-b border-slate-200 flex justify-between items-center">
+      <h3 class="text-lg font-semibold" style="color:var(--navy)">เพิ่มบัญชีผู้ใช้</h3>
+      <button onclick="closeCreateUserModal()" aria-label="ปิด" class="text-slate-400 hover:text-slate-700 text-2xl">×</button>
+    </div>
+    <form id="createUserForm" class="p-5 overflow-y-auto space-y-3">
+      <div id="createUserError" class="hidden p-3 rounded-md bg-red-50 border border-red-200 text-red-700 text-sm"></div>
+      <label class="block text-sm font-medium">ชื่อ-นามสกุล
+        <input type="text" id="newUserName" required maxlength="150" class="field mt-1">
+      </label>
+      <label class="block text-sm font-medium">ชื่อผู้ใช้
+        <input type="text" id="newUsername" required minlength="3" maxlength="50" pattern="[a-zA-Z0-9._-]{3,50}" autocomplete="username" class="field mt-1">
+      </label>
+      <label class="block text-sm font-medium">อีเมล
+        <input type="email" id="newUserEmail" required maxlength="190" autocomplete="email" class="field mt-1">
+      </label>
+      <label class="block text-sm font-medium">แผนก
+        <select id="newUserDepartmentId" required class="field mt-1"></select>
+      </label>
+      <label class="block text-sm font-medium">ประเภทบัญชี
+        <select id="newUserRole" required class="field mt-1">
+          <option value="staff">พนักงาน</option>
+          <option value="finance">การเงิน</option>
+          <option value="admin">แอดมิน</option>
+        </select>
+      </label>
+      <label class="block text-sm font-medium">รหัสผ่าน (อย่างน้อย 8 ตัว)
+        <input type="password" id="newUserPassword" required minlength="8" autocomplete="new-password" class="field mt-1">
+      </label>
+      <div class="flex justify-end gap-2 pt-2">
+        <button type="button" onclick="closeCreateUserModal()" class="px-4 py-2 rounded-md border border-slate-300 text-sm hover:bg-slate-50">ยกเลิก</button>
+        <button type="submit" class="px-5 py-2 rounded-md bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium">สร้างบัญชี</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- EDIT MATERIAL MODAL -->
+<div id="editMaterialModal" class="modal hidden fixed inset-0 z-50 flex items-center justify-center p-4">
+  <div class="bg-white max-w-lg w-full max-h-[90vh] flex flex-col shadow-2xl">
+    <div class="p-5 border-b border-slate-200 flex justify-between items-center">
+      <h3 class="text-lg font-semibold" style="color:var(--navy)">แก้ไขวัสดุ</h3>
+      <button onclick="closeEditMaterialModal()" aria-label="ปิด" class="text-slate-400 hover:text-slate-700 text-2xl">×</button>
+    </div>
+    <form id="editMaterialForm" class="p-5 overflow-y-auto space-y-3">
+      <div id="editMaterialError" class="hidden p-3 rounded-md bg-red-50 border border-red-200 text-red-700 text-sm"></div>
+      <label class="block text-sm font-medium">รหัส SKU
+        <input type="text" id="editMaterialSku" maxlength="50" class="field mt-1">
+      </label>
+      <label class="block text-sm font-medium">ชื่อวัสดุ
+        <input type="text" id="editMaterialName" required maxlength="255" class="field mt-1">
+      </label>
+      <label class="block text-sm font-medium">หมวดหมู่
+        <input type="text" id="editMaterialCategory" required maxlength="100" class="field mt-1">
+      </label>
+      <label class="block text-sm font-medium">หน่วยนับ
+        <input type="text" id="editMaterialUnit" required maxlength="50" class="field mt-1">
+      </label>
+      <label class="block text-sm font-medium">ราคามาตรฐาน (บาท)
+        <input type="number" id="editMaterialPrice" required min="0" max="9999999999.99" step="0.01" class="field mt-1">
+      </label>
+      <div class="flex justify-end gap-2 pt-2">
+        <button type="button" onclick="closeEditMaterialModal()" class="px-4 py-2 rounded-md border border-slate-300 text-sm hover:bg-slate-50">ยกเลิก</button>
+        <button type="submit" class="px-5 py-2 rounded-md bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium">บันทึก</button>
+      </div>
+    </form>
   </div>
 </div>
 
@@ -282,9 +315,10 @@ const API_BASE = '/api';
 let currentUser = null;
 let materialsList = [];
 let usersList = [];
+let editingMaterialId = null;
 const $ = id => document.getElementById(id);
 // ป้องกันข้อความจากผู้ใช้ถูกตีความเป็น HTML (XSS)
-const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&','<':'<','>':'>','"':'"',"'":'''}[c]));
 
 const STATUS = {
   pending:  { label:'รออนุมัติ', card:'รออนุมัติ', color:'#d97706', badge:'bg-amber-50 text-amber-800 border-amber-200' },
@@ -460,8 +494,8 @@ async function loadRequests() {
     }
     if (r.status === 'approved' && (role === 'finance' || role === 'admin'))
       actions += ' ' + btn(`payReq(${r.id})`, 'ยืนยันจ่ายเงิน', 'bg-emerald-700 hover:bg-emerald-800 text-white');
-    if (r.status === 'pending' && (r.requesterId === currentUser.id || role === 'admin'))
-      actions += ' ' + btn(`deleteReq(${r.id})`, 'ลบ', 'text-rose-600 hover:bg-rose-50');
+    if (role === 'admin' || (r.status === 'pending' && r.requesterId === currentUser.id))
+      actions += ' ' + btn(`deleteReq(${r.id})`, 'ลบ', 'border border-rose-200 text-rose-700 hover:bg-rose-50');
     return `<tr class="hover:bg-slate-50">
       <td class="py-3.5 px-4 font-medium">#${r.id}</td>
       <td class="py-3.5 px-4"><div class="font-medium">${esc(r.title)}</div><div class="text-xs text-slate-400">${esc(r.budget || '-')} | ${r.items.length} รายการ</div></td>
@@ -493,15 +527,21 @@ async function loadDepartments() {
 }
 
 async function loadMaterials() {
-  materialsList = (await apiFetch('/materials')).data;
+  const query = currentUser.role === 'admin' ? '?includeInactive=true' : '';
+  materialsList = (await apiFetch('/materials' + query)).data;
   $('materialsTableBody').innerHTML = materialsList.map(m => `<tr class="hover:bg-slate-50">
     <td class="py-3 px-4 text-xs text-slate-500">${esc(m.sku || '-')}</td>
     <td class="py-3 px-4 font-medium">${esc(m.name)}</td>
     <td class="py-3 px-4">${esc(m.category)}</td>
     <td class="py-3 px-4">${esc(m.unit)}</td>
     <td class="py-3 px-4 text-right font-semibold">${formatMoney(m.stdPrice)}</td>
-    <td class="py-3 px-4 text-right">${currentUser.role === 'admin'
-      ? `<button onclick="deleteMaterial(${m.id})" class="px-2.5 py-1.5 rounded-md text-rose-700 hover:bg-rose-50 text-xs">ลบ</button>`
+    <td class="py-3 px-4 text-center">${m.active
+      ? '<span class="text-emerald-700">เปิดใช้งาน</span>'
+      : '<span class="text-slate-400">ปิดใช้งาน</span>'}</td>
+    <td class="py-3 px-4 text-right whitespace-nowrap">${currentUser.role === 'admin'
+      ? `<button onclick="openEditMaterial(${m.id})" class="px-2.5 py-1.5 rounded-md bg-blue-50 hover:bg-blue-100 text-blue-700 text-xs">แก้ไข</button>
+        <button onclick="toggleMaterialStatus(${m.id}, ${!m.active})" class="px-2.5 py-1.5 rounded-md bg-amber-50 hover:bg-amber-100 text-amber-800 text-xs">${m.active ? 'ปิดสถานะ' : 'เปิดสถานะ'}</button>
+        ${m.active ? `<button onclick="deleteMaterial(${m.id})" class="px-2.5 py-1.5 rounded-md text-rose-700 hover:bg-rose-50 text-xs">ลบ</button>` : ''}`
       : '-'}</td>
   </tr>`).join('');
 }
@@ -544,7 +584,7 @@ function openCreateModal() {
 function closeCreateModal() { $('createModal').classList.add('hidden'); }
 
 function addItemRow() {
-  const options = materialsList.filter(m => m.sku !== 'MAT-OTHER-001').map(m =>
+  const options = materialsList.filter(m => m.active && m.sku !== 'MAT-OTHER-001').map(m =>
     `<option value="${m.id}" data-sku="${esc(m.sku)}" data-name="${esc(m.name)}" data-category="${esc(m.category)}" data-unit="${esc(m.unit)}" data-price="${Number(m.stdPrice)}">${esc(m.name)} | ${esc(m.category)} (${Number(m.stdPrice)} บ./${esc(m.unit)})</option>`
   ).join('') + '<option value="custom" data-sku="MAT-OTHER-001" data-name="" data-category="อื่นๆ" data-unit="รายการ" data-price="0">อื่นๆ (ระบุชื่อและราคาเอง)</option>';
   const row = document.createElement('div');
@@ -558,7 +598,7 @@ function addItemRow() {
     <div class="col-span-4 sm:col-span-2"><input type="number" step="0.01" min="0.01" value="1" required oninput="calcCreateTotal()" aria-label="จำนวน" class="item-qty w-full px-2 py-1.5 text-xs text-right"></div>
     <div class="col-span-4 sm:col-span-2"><input type="text" value="ชิ้น" required aria-label="หน่วย" class="item-unit w-full px-2 py-1.5 text-xs text-center"></div>
     <div class="col-span-3 sm:col-span-2"><input type="number" step="0.01" min="0" value="0" required oninput="calcCreateTotal()" aria-label="ราคา/หน่วย" class="item-price w-full px-2 py-1.5 text-xs text-right"></div>
-    <div class="col-span-1 text-right"><button type="button" aria-label="ลบรายการ" onclick="this.closest('.item-row').remove(); calcCreateTotal();" class="text-rose-500 hover:text-rose-700 font-bold text-lg">&times;</button></div>`;
+    <div class="col-span-1 text-right"><button type="button" aria-label="ลบรายการ" onclick="this.closest('.item-row').remove(); calcCreateTotal();" class="text-rose-500 hover:text-rose-700 font-bold text-lg">×</button></div>`;
   $('itemRowsContainer').appendChild(row);
 }
 
@@ -716,6 +756,60 @@ async function deleteMaterial(id) {
     await loadMaterials();
   } catch (err) { alert(err.message); }
 }
+
+function openEditMaterial(id) {
+  const material = materialsList.find(item => item.id === id);
+  if (!material) {
+    alert('ไม่พบรายการวัสดุที่ต้องการแก้ไข');
+    return;
+  }
+  editingMaterialId = id;
+  $('editMaterialSku').value = material.sku || '';
+  $('editMaterialName').value = material.name;
+  $('editMaterialCategory').value = material.category;
+  $('editMaterialUnit').value = material.unit;
+  $('editMaterialPrice').value = material.stdPrice;
+  $('editMaterialError').classList.add('hidden');
+  $('editMaterialModal').classList.remove('hidden');
+}
+
+function closeEditMaterialModal() {
+  $('editMaterialModal').classList.add('hidden');
+  editingMaterialId = null;
+}
+
+async function toggleMaterialStatus(id, active) {
+  const label = active ? 'เปิดใช้งาน' : 'ปิดใช้งาน';
+  if (!confirm(`ยืนยันการ${label}วัสดุนี้?`)) return;
+  try {
+    await apiFetch(`/materials/${id}`, { method:'PATCH', body: JSON.stringify({ active }) });
+    await loadMaterials();
+  } catch (err) { alert(err.message); }
+}
+
+$('editMaterialForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  if (editingMaterialId === null) return;
+  const errorBox = $('editMaterialError');
+  errorBox.classList.add('hidden');
+  try {
+    await apiFetch(`/materials/${editingMaterialId}`, {
+      method:'PATCH',
+      body: JSON.stringify({
+        sku: $('editMaterialSku').value.trim() || null,
+        name: $('editMaterialName').value.trim(),
+        category: $('editMaterialCategory').value.trim(),
+        unit: $('editMaterialUnit').value.trim(),
+        stdPrice: Number($('editMaterialPrice').value)
+      })
+    });
+    closeEditMaterialModal();
+    await loadMaterials();
+  } catch (err) {
+    errorBox.textContent = err.message;
+    errorBox.classList.remove('hidden');
+  }
+});
 
 async function openCreateUserModal() {
   $('createUserForm').reset();
