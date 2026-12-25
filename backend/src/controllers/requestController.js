@@ -277,9 +277,11 @@ exports.deleteRequest = async (req, res) => {
     const { id } = req.params;
     const request = await prisma.request.findUnique({ where: { id: Number(id) } });
     if (!request) return res.status(404).json({ message: 'ไม่พบคำขอเบิกนี้' });
-    if (request.status !== 'pending') return res.status(400).json({ message: 'ลบได้เฉพาะคำขอที่ยังรออนุมัติเท่านั้น' });
     if (req.user.role !== 'admin' && request.requesterId !== req.user.id) {
       return res.status(403).json({ message: 'คุณไม่มีสิทธิ์ลบคำขอนี้' });
+    }
+    if (req.user.role !== 'admin' && request.status !== 'pending') {
+      return res.status(400).json({ message: 'ลบได้เฉพาะคำขอที่ยังรออนุมัติเท่านั้น' });
     }
     await prisma.request.delete({ where: { id: Number(id) } });
     void publishRefresh();
