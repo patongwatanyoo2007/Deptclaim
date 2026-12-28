@@ -3,6 +3,21 @@ const jwt = require('jsonwebtoken');
 const crypto = require('crypto');
 const prisma = require('../lib/prisma');
 const { getAvatarBucket, getSupabaseClient, removeAvatar } = require('../lib/supabase');
+const { sendPasswordResetCode } = require('../lib/resetDelivery');
+
+const RESET_OTP_TTL_MINUTES = 15;
+const RESET_OTP_MAX_ATTEMPTS = 5;
+
+function hashResetCode(code) {
+  return crypto.createHash('sha256').update(String(code)).digest('hex');
+}
+
+function safeEqualHex(a, b) {
+  const bufA = Buffer.from(String(a), 'hex');
+  const bufB = Buffer.from(String(b), 'hex');
+  if (bufA.length !== bufB.length) return false;
+  return crypto.timingSafeEqual(bufA, bufB);
+}
 
 exports.register = async (req, res) => {
   try {
@@ -251,5 +266,127 @@ exports.deleteMe = async (req, res) => {
     res.json({ message: 'ลบบัญชีเรียบร้อยแล้ว' });
   } catch (error) {
     res.status(400).json({ message: error.message });
+  }
+};
+
+exports.requestPasswordReset = async (req, res) => {
+  const genericMessage = 'หากพบบัญชีที่ตรงกับข้อมูล ระบบได้ส่งรหัสยืนยัน 6 หลักไปยังอีเมลของคุณแล้ว';
+  try {
+    const identifier = String(req.body.identifier || req.body.email || req.body.username || '')
+      .trim()
+      .toLowerCase();
+    if (!identifier) {
+      return res.status(400).json({ message: 'กรุณาระบุอีเมลหรือชื่อผู้ใช้' });
+    }
+
+    const user = await prisma.user.findFirst({
+      where: {
+        active: true,
+        OR: [{ email: identifier }, { username: identifier }],
+      },
+      select: { id: true, email: true },
+    });
+
+    if (!user) {
+      return res.json({ message: genericMessage });
+    }
+
+    const code = String(crypto.randomInt(0, 1000000)).padStart(6, '0');
+    const codeHash = hashResetCode(code);
+    const expiresAt = new Date(Date.now() + RESET_OTP_TTL_MINUTES * 60 * 1000);
+
+    await prisma.passwordResetToken.updateMany({
+      where: { userId: user.id, usedAt: null },
+      data: { usedAt: new Date() },
+    });
+
+    await prisma.passwordResetToken.create({
+      data: {
+        userId: user.id,
+        channel: 'email',
+        target: user.email,
+        codeHash,
+        expiresAt,
+      },
+    });
+
+    await sendPasswordResetCode({
+      channel: 'email',
+      target: user.email,
+      code,
+      expiresInMinutes: RESET_OTP_TTL_MINUTES,
+    });
+
+    return res.json({ message: genericMessage });
+  } catch (error) {
+    console.error('requestPasswordReset error:', error);
+    return res.status(500).json({ message: 'ไม่สามารถส่งรหัสยืนยันได้ในขณะนี้', error: error.message });
+  }
+};
+
+exports.confirmPasswordReset = async (req, res) => {
+  try {
+    const identifier = String(req.body.identifier || req.body.email || req.body.username || '')
+      .trim()
+      .toLowerCase();
+    const code = String(req.body.code || '').trim();
+    const newPassword = String(req.body.newPassword || req.body.password || '');
+
+    if (!identifier || !/^\d{6}$/.test(code) || newPassword.length < 8) {
+      return res.status(400).json({
+        message: 'กรุณาระบุอีเมล รหัส OTP 6 หลัก และรหัสผ่านใหม่อย่างน้อย 8 ตัวอักษร',
+      });
+    }
+
+    const user = await prisma.user.findFirst({
+      where: {
+        active: true,
+        OR: [{ email: identifier }, { username: identifier }],
+      },
+      select: { id: true },
+    });
+
+    if (!user) {
+      return res.status(400).json({ message: 'รหัสยืนยันไม่ถูกต้องหรือหมดอายุแล้ว' });
+    }
+
+    const token = await prisma.passwordResetToken.findFirst({
+      where: {
+        userId: user.id,
+        usedAt: null,
+        expiresAt: { gt: new Date() },
+      },
+      orderBy: { createdAt: 'desc' },
+    });
+
+    if (!token || token.attempts >= RESET_OTP_MAX_ATTEMPTS) {
+      return res.status(400).json({ message: 'รหัสยืนยันไม่ถูกต้องหรือหมดอายุแล้ว' });
+    }
+
+    const isMatch = safeEqualHex(hashResetCode(code), token.codeHash);
+    if (!isMatch) {
+      await prisma.passwordResetToken.update({
+        where: { id: token.id },
+        data: { attempts: { increment: 1 } },
+      });
+      return res.status(400).json({ message: 'รหัสยืนยันไม่ถูกต้องหรือหมดอายุแล้ว' });
+    }
+
+    const passwordHash = await bcrypt.hash(newPassword, 10);
+    await prisma.$transaction([
+      prisma.user.update({
+        where: { id: user.id },
+        data: { passwordHash },
+      }),
+      prisma.passwordResetToken.update({
+        where: { id: token.id },
+        data: { usedAt: new Date() },
+      }),
+    ]);
+
+    return res.json({ message: 'เปลี่ยนรหัสผ่านสำเร็จ' });
+  } catch (error) {
+    console.error('confirmPasswordReset error:', error);
+    return res.status(500).json({ message: 'ไม่สามารถเปลี่ยนรหัสผ่านได้', error: error.message });
   }
 };
