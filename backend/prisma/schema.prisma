@@ -47,41 +47,43 @@ model Material {
 }
 
 model User {
-  id            Int          @id @default(autoincrement())
-  username      String       @unique(map: "users_username_uq") @db.VarChar(50)
-  email         String       @unique @db.VarChar(190)
-  passwordHash  String       @map("password_hash") @db.VarChar(100)
-  name          String       @db.VarChar(150)
-  dept          String       @db.VarChar(150)
-  avatarUrl     String?      @map("avatar_url") @db.VarChar(500)
-  role          UserRole
-  active        Boolean      @default(true)
-  createdAt     DateTime     @default(now()) @map("created_at") @db.DateTime(0)
+  id                  Int                  @id @default(autoincrement())
+  username            String               @unique(map: "users_username_uq") @db.VarChar(50)
+  email               String               @unique @db.VarChar(190)
+  phone               String?              @unique(map: "users_phone_key") @db.VarChar(20)
+  passwordHash        String               @map("password_hash") @db.VarChar(255)
+  name                String               @db.VarChar(150)
+  dept                String               @db.VarChar(150)
+  avatarUrl           String?              @map("avatar_url") @db.VarChar(500)
+  role                UserRole
+  active              Boolean              @default(true)
+  createdAt           DateTime             @default(now()) @map("created_at") @db.DateTime(0)
 
-  requests      Request[]    @relation("Requester")
-  actedRequests Request[]    @relation("ActionBy")
-  logs          RequestLog[]
-  notifications Notification[]
+  requests            Request[]            @relation("Requester")
+  actedRequests       Request[]            @relation("ActionBy")
+  logs                RequestLog[]
+  notifications       Notification[]
+  passwordResetTokens PasswordResetToken[]
 
   @@map("users")
 }
 
 model Request {
-  id          Int           @id @default(autoincrement())
-  title       String        @db.VarChar(255)
-  dept        String        @db.VarChar(150)
-  budget      String?       @db.VarChar(150)
-  requesterId Int           @map("requester_id")
-  total       Decimal       @db.Decimal(12, 2)
-  status      RequestStatus @default(pending)
-  actionBy    Int?          @map("action_by")
-  createdAt   DateTime      @default(now()) @map("created_at") @db.DateTime(0)
-  updatedAt   DateTime      @default(now()) @updatedAt @map("updated_at") @db.DateTime(0)
+  id            Int            @id @default(autoincrement())
+  title         String         @db.VarChar(255)
+  dept          String         @db.VarChar(150)
+  budget        String?        @db.VarChar(150)
+  requesterId   Int            @map("requester_id")
+  total         Decimal        @db.Decimal(12, 2)
+  status        RequestStatus  @default(pending)
+  actionBy      Int?           @map("action_by")
+  createdAt     DateTime       @default(now()) @map("created_at") @db.DateTime(0)
+  updatedAt     DateTime       @default(now()) @updatedAt @map("updated_at") @db.DateTime(0)
 
-  requester   User          @relation("Requester", fields: [requesterId], references: [id], map: "fk_req_user")
-  actor       User?         @relation("ActionBy", fields: [actionBy], references: [id], map: "fk_req_action")
-  items       RequestItem[]
-  logs        RequestLog[]
+  requester     User           @relation("Requester", fields: [requesterId], references: [id], map: "fk_req_user")
+  actor         User?          @relation("ActionBy", fields: [actionBy], references: [id], map: "fk_req_action")
+  items         RequestItem[]
+  logs          RequestLog[]
   notifications Notification[]
 
   @@index([dept], map: "requests_dept_idx")
@@ -116,8 +118,8 @@ model Notification {
   readAt      DateTime? @map("read_at") @db.DateTime(0)
   createdAt   DateTime  @default(now()) @map("created_at") @db.DateTime(0)
 
-  recipient User     @relation(fields: [recipientId], references: [id], onDelete: Cascade, map: "fk_notification_user")
-  request   Request? @relation(fields: [requestId], references: [id], onDelete: SetNull, map: "fk_notification_request")
+  recipient   User      @relation(fields: [recipientId], references: [id], onDelete: Cascade, map: "fk_notification_user")
+  request     Request?  @relation(fields: [requestId], references: [id], onDelete: SetNull, map: "fk_notification_request")
 
   @@index([recipientId, createdAt], map: "notifications_recipient_created_idx")
   @@map("notifications")
@@ -138,4 +140,22 @@ model RequestLog {
   @@index([requestId], map: "fk_log_req")
   @@index([userId], map: "fk_log_user")
   @@map("request_logs")
+}
+
+model PasswordResetToken {
+  id        Int       @id @default(autoincrement())
+  userId    Int       @map("user_id")
+  codeHash  String    @map("code_hash") @db.Char(64)
+  channel   String    @db.VarChar(10)
+  target    String    @db.VarChar(190)
+  attempts  Int       @default(0)
+  expiresAt DateTime  @map("expires_at") @db.DateTime(0)
+  usedAt    DateTime? @map("used_at") @db.DateTime(0)
+  createdAt DateTime  @default(now()) @map("created_at") @db.DateTime(0)
+
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade, map: "fk_pwd_reset_user")
+
+  @@index([userId, createdAt], map: "pwd_reset_user_created_idx")
+  @@index([expiresAt], map: "pwd_reset_expires_idx")
+  @@map("password_reset_tokens")
 }
