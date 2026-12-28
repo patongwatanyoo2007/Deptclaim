@@ -9,6 +9,48 @@ async function postWebhook(url, payload, headers = {}) {
   }
 }
 
+function parseSender(rawFrom) {
+  const fallbackEmail = 'patongwatanyoo@gmail.com';
+  if (!rawFrom) {
+    return { name: 'DeptClaim', email: fallbackEmail };
+  }
+  const match = rawFrom.match(/^(.*)<([^>]+)>$/);
+  if (match) {
+    return {
+      name: match[1].trim() || 'DeptClaim',
+      email: match[2].trim(),
+    };
+  }
+  return { name: 'DeptClaim', email: rawFrom.trim() };
+}
+
+async function sendViaBrevo({ to, subject, text, html }) {
+  const apiKey = process.env.BREVO_API_KEY;
+  const sender = parseSender(process.env.EMAIL_FROM);
+
+  const response = await fetch('https://api.brevo.com/v3/smtp/email', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'api-key': apiKey,
+    },
+    body: JSON.stringify({
+      sender,
+      to: [{ email: to }],
+      subject,
+      textContent: text,
+      htmlContent: html,
+    }),
+  });
+
+  if (!response.ok) {
+    const errorBody = await response.text().catch(() => '');
+    throw new Error(`Brevo API failed with status ${response.status}: ${errorBody}`);
+  }
+
+  return response.json();
+}
+
 async function sendViaResend({ to, subject, text, html }) {
   const apiKey = process.env.RESEND_API_KEY;
   const from = process.env.EMAIL_FROM || 'DeptClaim <onboarding@resend.dev>';
@@ -49,6 +91,11 @@ async function sendEmailResetCode({ to, code, expiresInMinutes }) {
       <p>รหัสนี้จะหมดอายุภายใน <strong>${expiresInMinutes} นาที</strong> หากคุณไม่ได้เป็นคนส่งคำขอนี้ สามารถละเว้นอีเมลฉบับนี้ได้ครับ</p>
     </div>
   `;
+
+  if (process.env.BREVO_API_KEY) {
+    await sendViaBrevo({ to, subject, text, html });
+    return { delivered: true, provider: 'brevo' };
+  }
 
   if (process.env.RESEND_API_KEY) {
     await sendViaResend({ to, subject, text, html });
