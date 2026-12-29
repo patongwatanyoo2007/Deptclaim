@@ -66,8 +66,9 @@
         <p class="text-xs text-slate-500 mb-2">บัญชีทดสอบ (รหัสผ่าน: password123)</p>
         <div id="demoAccounts" class="grid grid-cols-2 gap-2 text-xs"></div>
       </div>
-      <div class="mt-5 text-center">
-        <button type="button" onclick="openRegisterPanel()" class="text-sm text-blue-700 hover:text-blue-900 font-medium">สมัครสมาชิกพนักงานใหม่</button>
+      <div class="mt-5 flex items-center justify-between text-sm">
+        <button type="button" onclick="openForgotPanel()" class="text-slate-600 hover:text-blue-700">ลืมรหัสผ่าน?</button>
+        <button type="button" onclick="openRegisterPanel()" class="text-blue-700 hover:text-blue-900 font-medium">สมัครสมาชิกพนักงานใหม่</button>
       </div>
       </div>
       <div id="registerPanel" class="hidden">
@@ -96,6 +97,42 @@
           </label>
           <button type="submit" class="w-full py-3 bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-md">สมัครสมาชิก</button>
         </form>
+        <div class="mt-4 text-center">
+          <button type="button" onclick="showLoginPanel()" class="text-sm text-slate-600 hover:text-slate-900">กลับไปเข้าสู่ระบบ</button>
+        </div>
+      </div>
+      <div id="forgotPanel" class="hidden">
+        <span class="seal w-11 h-11 mb-4 lg:!hidden">DC</span>
+        <h1 class="text-2xl font-semibold" style="color:var(--navy)">ลืมรหัสผ่าน</h1>
+        <p id="forgotSubtitle" class="text-sm text-slate-500 mt-1 mb-5">กรอกอีเมลหรือชื่อผู้ใช้เพื่อรับรหัส OTP 6 หลัก</p>
+        <div id="forgotError" class="hidden mb-4 p-3 rounded-md bg-red-50 border border-red-200 text-red-700 text-sm"></div>
+        <div id="forgotSuccess" class="hidden mb-4 p-3 rounded-md bg-emerald-50 border border-emerald-200 text-emerald-700 text-sm"></div>
+
+        <!-- ขั้นตอนที่ 1: ขอ OTP -->
+        <form id="forgotRequestForm" class="space-y-4">
+          <label class="block text-sm font-medium">อีเมลหรือชื่อผู้ใช้
+            <input type="text" id="forgotIdentifier" required autocomplete="username" placeholder="เช่น staff@example.com" class="field mt-1">
+          </label>
+          <button type="submit" id="forgotRequestBtn" class="w-full py-3 bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-md">ส่งรหัส OTP</button>
+        </form>
+
+        <!-- ขั้นตอนที่ 2: กรอก OTP และรหัสผ่านใหม่ -->
+        <form id="forgotConfirmForm" class="hidden space-y-3">
+          <label class="block text-sm font-medium">รหัส OTP 6 หลัก
+            <input type="text" id="forgotCode" required inputmode="numeric" pattern="[0-9]{6}" maxlength="6" placeholder="000000" class="field mt-1 tracking-widest text-center font-semibold">
+          </label>
+          <label class="block text-sm font-medium">รหัสผ่านใหม่ (อย่างน้อย 8 ตัว)
+            <input type="password" id="forgotNewPassword" required minlength="8" autocomplete="new-password" class="field mt-1">
+          </label>
+          <label class="block text-sm font-medium">ยืนยันรหัสผ่านใหม่
+            <input type="password" id="forgotNewPasswordConfirm" required minlength="8" autocomplete="new-password" class="field mt-1">
+          </label>
+          <button type="submit" id="forgotConfirmBtn" class="w-full py-3 bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-md">ตั้งรหัสผ่านใหม่</button>
+          <div class="text-center">
+            <button type="button" onclick="backToForgotRequest()" class="text-xs text-blue-700 hover:text-blue-900">ส่งรหัส OTP อีกครั้ง</button>
+          </div>
+        </form>
+
         <div class="mt-4 text-center">
           <button type="button" onclick="showLoginPanel()" class="text-sm text-slate-600 hover:text-slate-900">กลับไปเข้าสู่ระบบ</button>
         </div>
@@ -316,9 +353,10 @@ let currentUser = null;
 let materialsList = [];
 let usersList = [];
 let editingMaterialId = null;
+let resetIdentifier = '';
 const $ = id => document.getElementById(id);
 // ป้องกันข้อความจากผู้ใช้ถูกตีความเป็น HTML (XSS)
-const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&','<':'<','>':'>','"':'"',"'":'''}[c]));
 const STATUS = {
   pending:  { label:'รออนุมัติ', card:'รออนุมัติ', color:'#d97706', badge:'bg-amber-50 text-amber-800 border-amber-200' },
   approved: { label:'อนุมัติแล้ว', card:'อนุมัติแล้ว / รอโอน', color:'#173a66', badge:'bg-blue-50 text-blue-800 border-blue-200' },
@@ -346,7 +384,8 @@ async function apiFetch(endpoint, options = {}) {
   if (token) headers['Authorization'] = `Bearer ${token}`;
   const res = await fetch(API_BASE + endpoint, { ...options, headers });
   const data = await res.json();
-  if ((res.status === 401 || res.status === 403) && endpoint !== '/auth/login') {
+  const isPublicAuth = ['/auth/login', '/auth/register', '/auth/password-reset/request', '/auth/password-reset/confirm'].includes(endpoint);
+  if ((res.status === 401 || res.status === 403) && !isPublicAuth) {
     logout();
     throw new Error(data.message || 'กรุณาเข้าสู่ระบบใหม่');
   }
@@ -369,6 +408,7 @@ async function loadDepartmentOptions(selectId) {
 async function openRegisterPanel() {
   $('registerError').classList.add('hidden');
   $('loginPanel').classList.add('hidden');
+  $('forgotPanel').classList.add('hidden');
   $('registerPanel').classList.remove('hidden');
   try {
     await loadDepartmentOptions('registerDepartmentId');
@@ -380,9 +420,35 @@ async function openRegisterPanel() {
 
 function showLoginPanel() {
   $('registerForm').reset();
+  $('forgotRequestForm').reset();
+  $('forgotConfirmForm').reset();
   $('registerError').classList.add('hidden');
+  $('forgotError').classList.add('hidden');
+  $('forgotSuccess').classList.add('hidden');
   $('registerPanel').classList.add('hidden');
+  $('forgotPanel').classList.add('hidden');
   $('loginPanel').classList.remove('hidden');
+}
+
+function openForgotPanel() {
+  resetIdentifier = $('loginEmail').value.trim();
+  $('forgotIdentifier').value = resetIdentifier;
+  $('forgotError').classList.add('hidden');
+  $('forgotSuccess').classList.add('hidden');
+  $('forgotSubtitle').textContent = 'กรอกอีเมลหรือชื่อผู้ใช้เพื่อรับรหัส OTP 6 หลัก';
+  $('forgotRequestForm').classList.remove('hidden');
+  $('forgotConfirmForm').classList.add('hidden');
+  $('loginPanel').classList.add('hidden');
+  $('registerPanel').classList.add('hidden');
+  $('forgotPanel').classList.remove('hidden');
+}
+
+function backToForgotRequest() {
+  $('forgotError').classList.add('hidden');
+  $('forgotSuccess').classList.add('hidden');
+  $('forgotSubtitle').textContent = 'กรอกอีเมลหรือชื่อผู้ใช้เพื่อรับรหัส OTP 6 หลัก';
+  $('forgotConfirmForm').classList.add('hidden');
+  $('forgotRequestForm').classList.remove('hidden');
 }
 
 $('loginForm').addEventListener('submit', async e => {
@@ -427,6 +493,73 @@ $('registerForm').addEventListener('submit', async e => {
   } catch (err) {
     errorBox.textContent = err.message;
     errorBox.classList.remove('hidden');
+  }
+});
+
+$('forgotRequestForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const errorBox = $('forgotError');
+  const successBox = $('forgotSuccess');
+  const btn = $('forgotRequestBtn');
+  errorBox.classList.add('hidden');
+  successBox.classList.add('hidden');
+  btn.disabled = true;
+  btn.textContent = 'กำลังส่ง...';
+  try {
+    resetIdentifier = $('forgotIdentifier').value.trim();
+    const res = await apiFetch('/auth/password-reset/request', {
+      method: 'POST',
+      body: JSON.stringify({ identifier: resetIdentifier })
+    });
+    successBox.textContent = res.message || 'ส่งรหัส OTP ไปยังอีเมลแล้ว กรุณาตรวจสอบกล่องจดหมาย';
+    successBox.classList.remove('hidden');
+    $('forgotSubtitle').textContent = 'กรอกรหัส OTP 6 หลักที่ได้รับทางอีเมล และตั้งรหัสผ่านใหม่';
+    $('forgotRequestForm').classList.add('hidden');
+    $('forgotConfirmForm').classList.remove('hidden');
+  } catch (err) {
+    errorBox.textContent = err.message;
+    errorBox.classList.remove('hidden');
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'ส่งรหัส OTP';
+  }
+});
+
+$('forgotConfirmForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const errorBox = $('forgotError');
+  const successBox = $('forgotSuccess');
+  const btn = $('forgotConfirmBtn');
+  errorBox.classList.add('hidden');
+  successBox.classList.add('hidden');
+
+  const newPassword = $('forgotNewPassword').value;
+  if (newPassword !== $('forgotNewPasswordConfirm').value) {
+    errorBox.textContent = 'รหัสผ่านใหม่และยืนยันรหัสผ่านไม่ตรงกัน';
+    errorBox.classList.remove('hidden');
+    return;
+  }
+
+  btn.disabled = true;
+  btn.textContent = 'กำลังบันทึก...';
+  try {
+    const res = await apiFetch('/auth/password-reset/confirm', {
+      method: 'POST',
+      body: JSON.stringify({
+        identifier: resetIdentifier,
+        code: $('forgotCode').value.trim(),
+        newPassword
+      })
+    });
+    if (resetIdentifier.includes('@')) $('loginEmail').value = resetIdentifier;
+    showLoginPanel();
+    alert(res.message || 'เปลี่ยนรหัสผ่านสำเร็จ สามารถเข้าสู่ระบบด้วยรหัสผ่านใหม่ได้');
+  } catch (err) {
+    errorBox.textContent = err.message;
+    errorBox.classList.remove('hidden');
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'ตั้งรหัสผ่านใหม่';
   }
 });
 
